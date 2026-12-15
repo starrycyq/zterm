@@ -11,7 +11,7 @@ Thanks for your interest in contributing! ZTerm is an AI-powered IDE built with 
 ## Getting Started
 
 ```bash
-git clone https://github.com/yourusername/zterm.git
+git clone https://github.com/starrycyq/zterm.git
 cd zterm
 zig build run
 ```
@@ -67,3 +67,5 @@ ZTerm follows a layered architecture:
 ## License
 
 By contributing, you agree that your contributions will be licensed under the MIT License.
+
+> AI生成

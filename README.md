@@ -13,7 +13,8 @@ ZTerm is an AI-powered programming IDE built with Zig 0.16.0 and Dear ImGui. It 
 - **Light & Dark Theme** - Catppuccin-inspired dual theme system
 - **OpenAI-Compatible API** - Works with DeepSeek, ZhipuAI, or any compatible endpoint
 - **Code Block Merging** - Same-language blocks merged automatically before execution
-- **Multi-Runtime Execution** - Python and JavaScript via subprocess
+- **Multi-Runtime Execution** - Python, Zig, JavaScript, TypeScript, Go, Rust, C, C++, Java via subprocess
+- **API Key Security** - XOR obfuscation for at-rest storage in config file
 - **Lightweight** - ~8MB binary, no Electron, no web runtime
 
 ## Screenshots
@@ -77,7 +78,7 @@ deps/                           # Bundled dependencies (no install needed)
 
 - [Zig 0.16.0+](https://ziglang.org/) (tested with 0.16.0)
 - MinGW-w64 (for C++ linking on Windows)
-- Python 3.x and/or Node.js (for code execution)
+- Python 3.x, Node.js, or other language runtimes (for code execution)
 
 > GLFW 3.4 binaries, cimgui source, and fonts are bundled in `deps/` — no manual dependency installation needed.
 
@@ -163,7 +164,7 @@ The core innovation of ZTerm is a structured communication protocol between the 
 
 ## Known Issues
 
-- **Settings dialog**: Settings window may not open via menu click; use Ctrl+, as workaround.
+- **Interactive scripts**: Scripts requiring keyboard input (e.g. `input()`) cannot run in subprocess mode — Run button is for non-interactive scripts only.
 - **std.http TLS**: Uses Zig's native HTTP client for all requests.
 - **GLFW IME**: Custom `Platform_SetImeDataFn` callback implemented for Windows IME candidate window positioning.
 

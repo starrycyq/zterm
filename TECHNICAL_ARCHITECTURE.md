@@ -24,7 +24,7 @@
 │  Domain Layer                                          │
 │  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌───────────┐  │
 │  │Language  │ │  Phase   │ │ScriptBlk │ │  State    │  │
-│  │(15+ lang)│ │(11 phase)│ │          │ │           │  │
+│  │(16+ lang)│ │(11 phase)│ │          │ │           │  │
 │  └──────────┘ └──────────┘ └──────────┘ └───────────┘  │
 ├─────────────────────────────────────────────────────────┤
 │  Infrastructure Layer                                  │
@@ -88,7 +88,7 @@ Idle → Init → Plan → Tool → Explore → Code → Test → Fix → Review
   - 面包屑路径：`folder_open` 图标 + chevron 分隔符
 - **AI Chat 面板**（右）- 异步对话 + auto-loop
 - **状态栏** - FPS、文件数、消息数、执行状态
-- **菜单栏** - File / Edit / View / Help
+- **菜单栏** - File / AI / Help / API KEY
 
 ## 字体系统
 
@@ -119,6 +119,6 @@ GLFW 后端不提供 `Platform_SetImeDataFn`，自行实现：
 
 ---
 
-*最后更新: 2026-12-05*
+*最后更新: 2026-12-07*
 
 > AI生成

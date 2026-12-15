@@ -36,7 +36,7 @@ ZTerm 的核心机制是双向标识符协议：AI 与系统之间用结构化�
 |---|---|
 | `zig build`（主程序） | 通过，zterm.exe 7.4MB |
 | GUI 冒烟（启动存活） | 通过 |
-| `zig build test` | **111/112 通过**（1个config测试因APPDATA旧格式配置文件跳过断言） |
+| `zig build test` | **111/111 全部通过** |
 
 ## 五、留下什么
 
