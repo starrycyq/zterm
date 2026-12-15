@@ -1,0 +1,32 @@
+// ZTerm Windows Resource File
+// Embeds the application icon and version information into the executable.
+
+// Application icon — the first ICON resource (ID 1) is what Windows Explorer
+// and the taskbar display as the exe's icon.
+1 ICON "deps/fonts/zterm.ico"
+
+// Version information — shows in the exe's Properties → Details tab.
+1 VERSIONINFO
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
+FILEOS 0x40004L
+FILETYPE 0x1L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", "ZTerm"
+            VALUE "FileDescription", "ZTerm - AI Code Editor"
+            VALUE "FileVersion", "1.0.0.0"
+            VALUE "InternalName", "zterm"
+            VALUE "OriginalFilename", "zterm.exe"
+            VALUE "ProductName", "ZTerm"
+            VALUE "ProductVersion", "1.0.0.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

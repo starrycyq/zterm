@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZTerm AI 回复渲染设计方案</title>
+<style>
+  body { font-family: "Microsoft YaHei", sans-serif; max-width: 900px; margin: 40px auto; padding: 0 20px; line-height: 1.8; color: #333; }
+  h1 { font-size: 24px; border-bottom: 2px solid #4a9eff; padding-bottom: 10px; }
+  h2 { font-size: 20px; margin-top: 40px; color: #2c5282; }
+  h3 { font-size: 17px; margin-top: 28px; color: #4a5568; }
+  table { border-collapse: collapse; width: 100%; margin: 16px 0; }
+  th, td { border: 1px solid #ddd; padding: 8px 12px; text-align: left; font-size: 14px; }
+  th { background: #f0f4f8; }
+  code { background: #f4f4f4; padding: 2px 6px; border-radius: 3px; font-family: Consolas, monospace; font-size: 13px; }
+  pre { background: #2d3748; color: #e2e8f0; padding: 16px; border-radius: 6px; overflow-x: auto; font-size: 13px; }
+  .note { background: #fefcbf; border-left: 4px solid #ecc94b; padding: 12px 16px; margin: 16px 0; }
+  .principle { background: #e6fffa; border-left: 4px solid #38b2ac; padding: 12px 16px; margin: 16px 0; }
+  [contenteditable] { outline: 1px dashed #cbd5e0; padding: 2px 4px; }
+</style>
+</head>
+<body contenteditable="true">
+
+<h1>ZTerm AI 回复渲染设计方案</h1>
+
+<p>本文档定义 ZTerm IDE 中 AI 回复内容的解析策略、显示策略和渲染流程。开发实现必须严格对齐本文档。</p>
+
+<h2>一、双向标识符协议</h2>
+
+<p>ZTerm 使用一套双向标识符协议，AI 和系统通过标识符通信。标识符对用户不可见，由系统解析后以不同样式块呈现。</p>
+
+<h3>AI → System（AI 发出的标识符）</h3>
+<table>
+<tr><th>标识符</th><th>含义</th><th>内容格式</th></tr>
+<tr><td><code>&lt;&lt;&lt;CODE&gt;&gt;&gt;</code></td><td>提交代码执行</td><td>标识符后换行，代码内容，到下一个 <code>&lt;&lt;&lt;</code> 或 <code>&lt;&lt;&lt;END_CODE&gt;&gt;&gt;</code></td></tr>
+<tr><td><code>&lt;&lt;&lt;TEST&gt;&gt;&gt;</code></td><td>提交测试代码</td><td>同 CODE，标记意图为测试</td></tr>
+<tr><td><code>&lt;&lt;&lt;FIX&gt;&gt;&gt;</code></td><td>提交修复代码</td><td>同 CODE，标记意图为修复</td></tr>
+<tr><td><code>&lt;&lt;&lt;QUERY_ENV&gt;&gt;&gt;</code></td><td>查询环境</td><td>无内容，系统返回 <code>&lt;&lt;&lt;ENV_INFO&gt;&gt;&gt;</code></td></tr>
+<tr><td><code>&lt;&lt;&lt;QUERY_FILES&gt;&gt;&gt;</code></td><td>查询文件</td><td>无内容，系统返回 <code>&lt;&lt;&lt;FILE_LIST&gt;&gt;&gt;</code></td></tr>
+<tr><td><code>&lt;&lt;&lt;WRITE_FILE&gt;&gt;&gt;</code></td><td>写入文件</td><td>第一行路径，其余内容</td></tr>
+<tr><td><code>&lt;&lt;&lt;READ_FILE&gt;&gt;&gt;</code></td><td>读取文件</td><td>路径</td></tr>
+<tr><td><code>&lt;&lt;&lt;EDIT_FILE&gt;&gt;&gt;</code></td><td>编辑文件</td><td>路径 + search/replace 段</td></tr>
+<tr><td><code>&lt;&lt;&lt;DONE&gt;&gt;&gt;</code></td><td>任务完成</td><td>无内容</td></tr>
+</table>
+
+<h3>System → AI（系统返回的标识符）</h3>
+<table>
+<tr><th>标识符</th><th>含义</th><th>内容</th></tr>
+<tr><td><code>&lt;&lt;&lt;EXEC_RESULT&gt;&gt;&gt;</code></td><td>执行结果</td><td>phase, exit_code, stdout, stderr, duration_ms</td></tr>
+<tr><td><code>&lt;&lt;&lt;ENV_INFO&gt;&gt;&gt;</code></td><td>环境信息</td><td>OS, 可用运行时</td></tr>
+<tr><td><code>&lt;&lt;&lt;FILE_LIST&gt;&gt;&gt;</code></td><td>文件列表</td><td>文件路径列表</td></tr>
+<tr><td><code>&lt;&lt;&lt;FILE_WRITTEN&gt;&gt;&gt;</code></td><td>文件写入结果</td><td>path, size</td></tr>
+<tr><td><code>&lt;&lt;&lt;FILE_CONTENT&gt;&gt;&gt;</code></td><td>文件内容</td><td>path, lines, content</td></tr>
+<tr><td><code>&lt;&lt;&lt;FILE_EDITED&gt;&gt;&gt;</code></td><td>文件编辑结果</td><td>path, replacements</td></tr>
+<tr><td><code>&lt;&lt;&lt;ERROR&gt;&gt;&gt;</code></td><td>系统错误</td><td>错误消息</td></tr>
+</table>
+
+<h3>无标识符</h3>
+<ul>
+<li><strong>纯文本</strong> — AI 的自然语言回复，不带任何标识符</li>
+<li><strong>Markdown 代码块</strong> <code>```lang ... ```</code> — AI 可能用的 CODE 替代格式</li>
+</ul>
+
+<h2>二、解析策略</h2>
+
+<p>AI 回复是一长段文本，混合多种段类型。解析器按以下规则分割：</p>
+
+<ol>
+<li><strong>按 <code>&lt;&lt;&lt;</code> 标识符分割</strong> — 遇到 <code>&lt;&lt;&lt;XXX&gt;&gt;&gt;</code> 标记一个结构化段开始，内容到下一个 <code>&lt;&lt;&lt;</code> 或回复末尾</li>
+<li><strong>按 <code>```</code> markdown 代码块分割</strong> — 作为 CODE 的替代格式</li>
+<li><strong>标识符之间的文本是纯文本段</strong></li>
+<li><strong>每个段独立解析类型</strong>，按内容中的标识符判断：
+  <ul>
+    <li>含 <code>&lt;&lt;&lt;CODE&gt;&gt;&gt;</code> → 代码段</li>
+    <li>含 <code>&lt;&lt;&lt;EXEC_RESULT&gt;&gt;&gt;</code> → 执行结果段</li>
+    <li>含 <code>&lt;&lt;&lt;FILE_WRITTEN&gt;&gt;&gt;</code> 等 → 文件操作段</li>
+    <li>含 <code>&lt;&lt;&lt;ERROR&gt;&gt;&gt;</code> → 错误段</li>
+    <li>无标识符 → 纯文本段</li>
+  </ul>
+</li>
+</ol>
+
+<h3>边界情况处理</h3>
+<table>
+<tr><th>情况</th><th>处理</th></tr>
+<tr><td>标识符缺 <code>&gt;&gt;&gt;</code></td><td>截断到回复末尾，不崩溃</td></tr>
+<tr><td>空段（标识符间无内容）</td><td>跳过</td></tr>
+<tr><td>连续多个代码块</td><td>各自独立</td></tr>
+<tr><td>代码块无语言标签</td><td>用当前锁定语言</td></tr>
+<tr><td><code>&lt;&lt;&lt;END_XXX&gt;&gt;&gt;</code> 结束标记</td><td>剥离不显示</td></tr>
+<tr><td>混合 <code>&lt;&lt;&lt;</code> 和 <code>```</code></td><td>各自独立处理</td></tr>
+<tr><td>超长回复</td><td>正常分割，不截断</td></tr>
+<tr><td>标识符内嵌在代码中</td><td>不误判（只识别行首或独立出现的标识符）</td></tr>
+</table>
+
+<h2>三、显示策略</h2>
+
+<p>中间面板渲染整个对话流，不是只渲染最新回复。从对话历史提取所有 assistant + system 消息，按顺序渲染。user 消息跳过（在右侧面板显示）。</p>
+
+<h3>段类型样式</h3>
+<table>
+<tr><th>段类型</th><th>样式</th></tr>
+<tr><td>纯文本</td><td>无边框，正常字体，正常颜色</td></tr>
+<tr><td>代码段</td><td>微妙背景色（bg_secondary）+ 语法高亮 + 等宽字体</td></tr>
+<tr><td>执行结果</td><td>微妙背景色 + 小字体，成功绿/失败黄</td></tr>
+<tr><td>环境信息</td><td>微妙背景色 + 小字体</td></tr>
+<tr><td>文件列表</td><td>微妙背景色 + 小字体</td></tr>
+<tr><td>文件写入</td><td>微妙背景色 + 小字体</td></tr>
+<tr><td>文件内容</td><td>微妙背景色 + 等宽字体</td></tr>
+<tr><td>文件编辑</td><td>微妙背景色 + 小字体</td></tr>
+<tr><td>错误</td><td>微妙背景色 + 小字体，红色</td></tr>
+</table>
+
+<div class="principle">
+<strong>关键原则：</strong>
+<ul>
+<li>整个对话流在一个滚动容器内，<strong>只有一个滚动条</strong></li>
+<li>每段自适应高度，<strong>无内部滚动条</strong></li>
+<li>段之间用间距分隔，<strong>不各自带边框</strong></li>
+<li>代码段/执行结果等有微妙背景色区分（不是粗边框卡片）</li>
+<li>标识符本身不显示（<code>&lt;&lt;&lt;CODE&gt;&gt;&gt;</code> 等被剥离）</li>
+</ul>
+</div>
+
+<h2>四、渲染流程</h2>
+
+<pre>
+用户发消息 → AI 回复（assistant 消息存入历史）
+    ↓
+中间面板从对话历史渲染：
+  遍历所有消息：
+    assistant → 按标识符解析 → 渲染结构化段
+    system   → 按标识符解析 → 渲染系统反馈段
+    user     → 跳过（右侧面板显示）
+    ↓
+系统执行代码 → 结果作为 system 消息存入历史
+    ↓
+AI 看到结果再回复 → 新 assistant 消息
+    ↓
+中间面板更新，显示完整流程
+</pre>
+
+<h2>五、当前实现的问题</h2>
+
+<ol>
+<li><code>latest_ai_response</code> 只存最新回复 → 中间面板只显示最新一段，看不到完整流程</li>
+<li>解析器只处理 <code>&lt;&lt;&lt;</code> 标识符，不处理 <code>```</code> markdown 代码块</li>
+<li>渲染器每段用 <code>BeginChild</code> 带边框 → 内容被拆散、中间空白</li>
+<li>system 消息（EXEC_RESULT 等）没有结构化渲染</li>
+</ol>
+
+<h2>六、改进方案</h2>
+
+<ol>
+<li><strong>中间面板改为渲染对话历史</strong>，不是只渲染 <code>latest_ai_response</code></li>
+<li><strong>解析器增强</strong>：同时处理 <code>&lt;&lt;&lt;</code> 和 <code>```</code>，处理所有标识符类型</li>
+<li><strong>渲染器重写</strong>：单个滚动容器，各段连续渲染，颜色区分类型，无边框</li>
+<li><strong>system 消息也结构化渲染</strong>：EXEC_RESULT、FILE_WRITTEN 等用对应样式</li>
+</ol>
+
+<h2>七、实现清单</h2>
+
+<table>
+<tr><th>#</th><th>任务</th><th>文件</th><th>说明</th></tr>
+<tr><td>1</td><td>解析器增强</td><td>script_parser.zig</td><td>同时处理 <code>&lt;&lt;&lt;</code> 和 <code>```</code>，识别所有标识符类型</td></tr>
+<tr><td>2</td><td>段类型枚举</td><td>domain/script_block.zig</td><td>新增 EnvInfo, FileList, FileWritten, FileContent, FileEdited 段类型</td></tr>
+<tr><td>3</td><td>渲染器重写</td><td>code_workspace.zig</td><td>从对话历史渲染，单个滚动容器，各段连续渲染</td></tr>
+<tr><td>4</td><td>对话历史流渲染</td><td>conversation.zig</td><td>中间面板从 messages 渲染，不是从 latest_ai_response</td></tr>
+<tr><td>5</td><td>清理 latest_ai_response</td><td>conversation.zig</td><td>保留用于"打开项目时自动加载"场景，日常渲染走对话历史</td></tr>
+</table>
+
+<div class="note">
+<strong>注意：</strong>本文档为设计底稿，用户可直接在浏览器中编辑修改。开发实现以本文档为准。
+</div>
+
+</body>
+</html>

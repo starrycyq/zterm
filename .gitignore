@@ -1,0 +1,61 @@
+# Build
+.zig-cache/
+zig-out/
+
+# IDE
+.vscode/
+.idea/
+
+# Temp files from pipeline test
+pipeline_test_body.json
+zterm_python_*.py
+zterm_js_*.js
+zterm_script_*
+
+# Runtime
+imgui.ini
+_api_test.json
+
+# Config (contains API keys)
+zterm.json
+
+# Design preview (not part of the product)
+zterm-ui-redesign/
+
+# Test artifacts (student grade system, calculators, etc.)
+Student.class
+StudentGradeManager.class
+StudentGradeManager.java
+StudentGradeSystem.java
+StudentGradeSystem.java
+calculator.js
+calculator.ts
+main.go
+main.js
+main.ts
+test1.*
+test2.*
+test3.*
+todo.js
+todolist.js
+ts-test.ts
+zigrun.py
+adventure_engine.py
+text_adventure_engine.py
+student_grade_manager.c
+student_grade_system.cpp
+student_grades.js
+students.txt
+
+# Compiled objects and binaries
+*.o
+*.exe
+*.pdb
+http_debug.*
+
+# Session data
+.zterm/
+
+# OS files
+.DS_Store
+Thumbs.db

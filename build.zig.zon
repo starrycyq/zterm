@@ -1,0 +1,12 @@
+.{
+    .name = .zterm,
+    .version = "1.0.0",
+    .fingerprint = 0xf10b37e2dcb6911a,
+    .minimum_zig_version = "0.16.0",
+    .dependencies = .{},
+    .paths = .{
+        "src",
+        "build.zig",
+        "build.zig.zon",
+    },
+}
