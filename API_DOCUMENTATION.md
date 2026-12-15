@@ -1,7 +1,7 @@
 # ZTerm API 文档
 
-**版本**: 1.0.0
-**最后更新**: 2026-12-05
+**版本**: 1.0.1
+**最后更新**: 2026-12-07
 
 ---
 
@@ -139,30 +139,27 @@ pub const AppConfig = struct {
     pub fn init(allocator: std.mem.Allocator, io: std.Io) !AppConfig
     pub fn deinit(self: *AppConfig) void
     pub fn saveToFile(self: *AppConfig, io: std.Io) ConfigError!void
-    pub fn getActiveKey(self: *AppConfig) ?*ApiKey
-    pub fn setApiKey(self: *AppConfig, key: []const u8) void
+    pub fn getActiveKey(self: AppConfig) ?*ApiKeyEntry
     pub fn getWindowSize(self: *AppConfig) WindowSize
-    pub fn getApiConfig(self: *AppConfig) ApiConfig
+    pub fn getApiConfig(self: *AppConfig) struct {
+        endpoint: []const u8,
+        model: []const u8,
+        max_tokens: u32,
+        temperature: f32,
+        timeout_ms: u32,
+    }
 };
 
-pub const ApiKey = struct {
+pub const ApiKeyEntry = struct {
     name: []const u8,       // 供应商名称（如 "DeepSeek"）
     endpoint: []const u8,   // API端点URL
     api_key: []const u8,    // API密钥
-    models: std.ArrayList(Model),
+    models: std.ArrayList(ModelEntry),
 };
 
-pub const Model = struct {
+pub const ModelEntry = struct {
     name: []const u8,       // 显示名称
     model_id: []const u8,  // 模型ID
-};
-
-pub const ApiConfig = struct {
-    endpoint: []const u8,
-    model: []const u8,
-    max_tokens: u32,
-    temperature: f32,
-    timeout_ms: u32,
 };
 ```
 
@@ -246,7 +243,6 @@ pub fn getThemeType() ThemeType             // 获取当前主题
 - 文件树增强（创建/删除）
 - 配置GUI（Settings对话框）
 - 快捷键系统
-- 升级至 Zig 0.16.0
 
 ### v0.2.0 (2026-04-25)
 - 双向标识符协议（9个AI标识符 + 7个系统标识符）
@@ -265,7 +261,7 @@ pub fn getThemeType() ThemeType             // 获取当前主题
 ### v1.0.1 (2026-12-05)
 - 配置持久化修复（saveToFile 保存全部字段：window/font/api/editor/log/theme）
 - 文件操作统一使用 project_path（READ_FILE/EDIT_FILE/QUERY_FILES）
-- AI客户端 max_tokens/temperature 可配置（不再硬编码）
+- AI客户端 max_tokens 可配置（temperature 仍仅存于配置、未发送至 API）
 - 执行超时看门狗（防止死循环代码永久阻塞）
 - handleEditFile 解析重写（单遍扫描，修复 search/replace 状态不一致）
 - script_parser 整数下溢修复

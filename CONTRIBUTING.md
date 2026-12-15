@@ -39,8 +39,8 @@ ZTerm follows a layered architecture:
 - `src/application/` — Business logic (execution engine, AI response parsing, phase state machine, workspace management, code block merging, identifier handlers)
 - `src/domain/` — Domain models (Language, Phase, ScriptBlock, workflow state, workspace)
 - `src/ai/` — AI client (OpenAI-compatible HTTP communication)
-- `src/core/` — Cross-cutting concerns (config, logging, state, JSON utilities)
-- `src/infrastructure/` — Infrastructure layer (execution router for subprocess management, interpreter configuration and availability detection)
+- `src/core/` — Cross-cutting concerns (config, i18n, logging, state, JSON utilities)
+- `src/infrastructure/` — Infrastructure layer (execution router for subprocess management, interpreter configuration and availability detection, Python executor)
 - `src/presentation/` — Presentation-layer shared helpers
 
 ## Reporting Issues

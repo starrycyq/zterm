@@ -13,7 +13,7 @@ ZTerm is an AI-powered programming IDE built with Zig 0.16.0 and Dear ImGui. It 
 - **Light & Dark Theme** - Catppuccin-inspired dual theme system
 - **OpenAI-Compatible API** - Works with DeepSeek, ZhipuAI, or any compatible endpoint
 - **Code Block Merging** - Same-language blocks merged automatically before execution
-- **Multi-Runtime Execution** - Python, Zig, JavaScript, TypeScript, Go, Rust, C, C++, Java via subprocess
+- **Multi-Runtime Execution** - Python, Zig, JavaScript, TypeScript, Go, Rust via subprocess
 - **API Key Security** - XOR obfuscation for at-rest storage in config file
 - **Lightweight** - ~8MB binary, no Electron, no web runtime
 
@@ -36,6 +36,7 @@ src/
 │   └── block_merger.zig            # Same-language block merging
 ├── core/                       # Core modules
 │   ├── config.zig                  # Configuration (zterm.json)
+│   ├── i18n.zig                    # Internationalization (zh/en)
 │   ├── log.zig                     # Logging system
 │   ├── state.zig                   # State management
 │   └── json_utils.zig              # JSON utilities
@@ -47,14 +48,16 @@ src/
 │   └── workspace.zig               # Workspace model
 ├── infrastructure/             # Infrastructure layer
 │   └── execution/
-│       ├── execution_router.zig    # Execution router (subprocess management)
-│       └── interpreter_config.zig  # Interpreter config & availability detection
+│   ├── execution_router.zig    # Execution router (subprocess management)
+│   ├── interpreter_config.zig  # Interpreter config & availability detection
+│   └── python_executor.zig     # Python executor
 ├── presentation/               # Presentation layer
 │   └── common.zig
 ├── ui/                         # UI components
 │   ├── conversation.zig            # AI chat panel (async + auto-loop)
 │   ├── file_tree.zig               # File tree (create/delete/context menu)
 │   ├── code_workspace.zig          # Multi-tab editor (View/Edit modes)
+│   ├── markdown_render.zig         # Markdown rendering
 │   ├── syntax_highlight.zig        # Syntax highlighting (lexer)
 │   ├── status_bar.zig              # Status bar
 │   ├── menu_bar.zig                # Menu bar
@@ -92,7 +95,7 @@ zig build test   # Run unit tests
 
 ## Configuration
 
-Create `zterm.json` in the working directory:
+Config file is located in the user config directory (Windows: `%APPDATA%\zterm\zterm.json`).
 
 ```json
 {

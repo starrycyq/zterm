@@ -27,8 +27,7 @@ ZTerm 的核心机制是双向标识符协议：AI 与系统之间用结构化�
 
 1. **io 模型**：`std.io.fixedBufferStream` / `std.fs.cwd()` 等被 `std.Io` 取代；`ArrayList.writer(allocator)` 移除，统一走 `std.Io.Writer.Allocating`（initCapacity 自持内存、自动增长、toArrayList 交出所有权）；
 2. **一个隐蔽 bug**：`var w = allocating.writer` 是结构体**拷贝**——vtable 写入只改拷贝的 end 字段，`toArrayList` 读到原对象陈旧的 end=0，返回空切片。全部改为 `&allocating.writer` 取地址；
-3. **测试同步**：init 签名全面加 `io: std.Io` 参数（ExecutionEngine/StateMachine/Conversation/AppConfig/各 handler），测试传 `std.testing.io`；`std.mem.copy` 移除改直接赋值；`Dir.deleteFile` 改自由函数形态；
-4. **main_test 的 lucide mock** 补 `Palette`；两处断言与组件实现同步。
+3. **测试同步**：init 签名全面加 `io: std.Io` 参数（ExecutionEngine/StateMachine/Conversation/AppConfig/各 handler），测试传 `std.testing.io`；`std.mem.copy` 移除改直接赋值；`Dir.deleteFile` 改自由函数形态。
 
 **最终实测（2026-12-01）**：
 
